@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎨 创意画板 - 小朋友的画画乐园</title>
+<style>
+/* ========== 基础 & 字体 ========== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: linear-gradient(135deg, #fce4ec 0%, #e8eaf6 30%, #e0f7fa 60%, #fff9c4 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+/* ========== 主容器 ========== */
+.app {
+  width: 100%;
+  max-width: 1100px;
+  margin: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ========== 顶部栏 ========== */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: white;
+  border-radius: 20px;
+  padding: 12px 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+}
+
+.logo {
+  font-size: 1.6em;
+  font-weight: 800;
+  background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: 2px;
+}
+
+.save-btn {
+  background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+  color: white;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 50px;
+  font-size: 1em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 12px rgba(238,90,36,0.35);
+  white-space: nowrap;
+}
+.save-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 6px 20px rgba(238,90,36,0.45);
+}
+.save-btn:active {
+  transform: scale(0.96);
+}
+
+/* ========== 画布区 ========== */
+.canvas-wrapper {
+  position: relative;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  min-height: 300px;
+}
+
+.canvas-wrapper canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+#bgCanvas { z-index: 1; }
+#drawCanvas { z-index: 2; }
+
+.canvas-placeholder {
+  position: absolute;
+  z-index: 0;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  color: #ccc;
+  font-size: 1.4em;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+/* ========== 底部工具栏 ========== */
+.toolbar {
+  background: white;
+  border-radius: 20px;
+  padding: 14px 20px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 工具按钮行 */
+.tool-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.tool-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  border: 3px solid transparent;
+  background: #f5f5f5;
+  font-size: 1.5em;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.tool-btn:hover {
+  background: #eee;
+  transform: translateY(-2px);
+}
+.tool-btn:active {
+  transform: scale(0.92);
+}
+.tool-btn.active {
+  background: #fff3e0;
+  border-color: #ff9800;
+  box-shadow: 0 0 0 3px rgba(255,152,0,0.2);
+  animation: pop 0.3s ease;
+}
+.tool-btn .badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: #ff5252;
+  color: white;
+  font-size: 0.55em;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* 颜色选择行 */
+.color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.color-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  box-shadow: inset 0 2px 3px rgba(255,255,255,0.4), 0 2px 6px rgba(0,0,0,0.15);
+}
+.color-dot:hover {
+  transform: scale(1.2);
+}
+.color-dot.active {
+  border-color: #333;
+  transform: scale(1.15);
+  box-shadow: 0 0 0 4px rgba(0,0,0,0.12);
+}
+
+/* 彩虹笔 */
+.rainbow-dot {
+  background: conic-gradient(red, orange, yellow, green, blue, indigo, violet, red) !important;
+  border: 3px solid #ddd;
+}
+
+/* 粗细滑条行 */
+.size-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.size-row label {
+  font-weight: 700;
+  font-size: 0.9em;
+  color: #666;
+}
+
+.size-row input[type="range"] {
+  width: 160px;
+  accent-color: #ff9800;
+  cursor: pointer;
+}
+
+.size-preview {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #333;
+  transition: all 0.1s;
+}
+
+/* 贴纸面板 */
+.sticker-panel, .bg-panel {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 6px 0;
+}
+.sticker-panel.show, .bg-panel.show {
+  display: flex;
+}
+
+.sticker-item {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 2px solid #eee;
+  background: #fafafa;
+  font-size: 1.6em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.sticker-item:hover {
+  border-color: #ff9800;
+  background: #fff8e1;
+  transform: scale(1.12);
+}
+.sticker-item.selected {
+  border-color: #ff9800;
+  background: #fff3e0;
+  box-shadow: 0 0 0 3px rgba(255,152,0,0.25);
+}
+
+.bg-item {
+  width: 64px;
+  height: 48px;
+  border-radius: 12px;
+  border: 2px solid #ddd;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 0.7em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #555;
+}
+.bg-item:hover {
+  border-color: #ff9800;
+  transform: scale(1.08);
+}
+.bg-item.selected {
+  border-color: #ff9800;
+  box-shadow: 0 0 0 3px rgba(255,152,0,0.25);
+}
+
+/* ========== 彩带特效 ========== */
+.confetti-container {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  animation: confetti-fall 1.8s ease-out forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-120px) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(720deg) scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* ========== 响应式 ========== */
+@media (max-width: 700px) {
+  .app { margin: 4px; gap: 6px; }
+  .top-bar { padding: 10px 16px; border-radius: 16px; }
+  .logo { font-size: 1.2em; }
+  .save-btn { padding: 8px 16px; font-size: 0.85em; }
+  .tool-btn { width: 42px; height: 42px; border-radius: 14px; font-size: 1.2em; }
+  .color-dot { width: 28px; height: 28px; }
+  .sticker-item { width: 40px; height: 40px; font-size: 1.3em; }
+  .canvas-wrapper { border-radius: 16px; min-height: 220px; }
+  .toolbar { padding: 10px 12px; gap: 8px; border-radius: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 顶部 -->
+  <div class="top-bar">
+    <span class="logo">🎨 创意画板</span>
+    <button class="save-btn" onclick="saveDrawing()" title="保存到电脑 / 手机">💾 保存图片</button>
+  </div>
+
+  <!-- 画布 -->
+  <div class="canvas-wrapper" id="canvasWrapper">
+    <canvas id="bgCanvas"></canvas>
+    <canvas id="drawCanvas"></canvas>
+    <div class="canvas-placeholder" id="placeholder">🖌️ 在这里随便画吧！</div>
+  </div>
+
+  <!-- 工具栏 -->
+  <div class="toolbar">
+    <!-- 颜色 -->
+    <div class="color-row" id="colorRow"></div>
+
+    <!-- 粗细 -->
+    <div class="size-row">
+      <label>🖊️ 粗细</label>
+      <input type="range" id="sizeSlider" min="1" max="40" value="6">
+      <div class="size-preview" id="sizePreview"></div>
+    </div>
+
+    <!-- 工具按钮 -->
+    <div class="tool-buttons" id="toolButtons">
+      <button class="tool-btn active" data-tool="brush" title="画笔">✏️</button>
+      <button class="tool-btn" data-tool="eraser" title="橡皮擦">🧹</button>
+      <button class="tool-btn" data-tool="sticker" title="贴纸印章">⭐</button>
+      <button class="tool-btn" data-tool="background" title="背景模板">🖼️</button>
+      <button class="tool-btn" data-tool="undo" title="撤销">↩️</button>
+      <button class="tool-btn" data-tool="redo" title="重做">↪️</button>
+      <button class="tool-btn" data-tool="clear" title="清空画布">🗑️</button>
+    </div>
+
+    <!-- 贴纸面板 -->
+    <div class="sticker-panel" id="stickerPanel"></div>
+
+    <!-- 背景面板 -->
+    <div class="bg-panel" id="bgPanel"></div>
+  </div>
+</div>
+
+<!-- 彩带容器 -->
+<div class="confetti-container" id="confettiContainer"></div>
+
+<script>
+// ==================== 常量 & 配置 ====================
+
+const COLORS = [
+  '#e74c3c','#ff6b6b','#ff9f43','#feca57','#2ed573',
+  '#1e90ff','#5f27cd','#ff6eb4','#8b4513','#2c3e50',
+  '#95a5a6','#ffffff'
+];
+
+const STICKERS = [
+  '🐱','🐶','🐰','🐼','🦊','🐸','🐝','🦋','🐳','🦄',
+  '🌟','⭐','❤️','💎','👑','🎈','🎀','🚀','🌈','☀️',
+  '🌙','🌸','🌻','🍀','⚡','🎵','⚽','🏀','🍕','😊'
+];
+
+const BACKGROUNDS = [
+  { name: '白纸',    draw: drawBgWhite },
+  { name: '横线本',  draw: drawBgLined },
+  { name: '方格纸',  draw: drawBgGrid },
+  { name: '蓝天',    draw: drawBgSky },
+  { name: '彩虹',    draw: drawBgRainbow },
+  { name: '星空',    draw: drawBgStars },
+];
+
+const MAX_HISTORY = 30;
+
+// ==================== DOM 元素 ====================
+
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+const drawCanvas = document.getElementById('drawCanvas');
+const drawCtx = drawCanvas.getContext('2d');
+const wrapper = document.getElementById('canvasWrapper');
+const placeholder = document.getElementById('placeholder');
+const colorRow = document.getElementById('colorRow');
+const sizeSlider = document.getElementById('sizeSlider');
+const sizePreview = document.getElementById('sizePreview');
+const stickerPanel = document.getElementById('stickerPanel');
+const bgPanel = document.getElementById('bgPanel');
+const confettiContainer = document.getElementById('confettiContainer');
+
+// ==================== 状态 ====================
+
+let currentTool = 'brush';
+let currentColor = '#e74c3c';
+let currentSize = 6;
+let currentSticker = '🌟';
+let currentBgIndex = 0;
+let isDrawing = false;
+let rainbowHue = 0;
+let rainbowActive = false;
+
+let history = [];
+let historyIndex = -1;
+let hasDrawn = false;
+
+// ==================== 画布初始化 & 自适应 ====================
+
+function resizeCanvas() {
+  const rect = wrapper.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2); // 限制像素比，省内存
+  const w = rect.width * dpr;
+  const h = rect.height * dpr;
+
+  // 保存当前绘制内容
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = drawCanvas.width;
+  tempCanvas.height = drawCanvas.height;
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCtx.drawImage(drawCanvas, 0, 0);
+
+  bgCanvas.width = w;
+  bgCanvas.height = h;
+  drawCanvas.width = w;
+  drawCanvas.height = h;
+
+  // 恢复绘制内容
+  drawCtx.drawImage(tempCanvas, 0, 0, w, h);
+
+  // 重绘背景
+  drawBackground();
+}
+
+function drawBackground() {
+  const bg = BACKGROUNDS[currentBgIndex];
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+  bg.draw(bgCtx, bgCanvas.width, bgCanvas.height);
+}
+
+// ==================== 背景绘制函数 ====================
+
+function drawBgWhite(ctx, w, h) {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+}
+
+function drawBgLined(ctx, w, h) {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const spacing = 40 * dpr;
+  ctx.strokeStyle = '#c8e6ff';
+  ctx.lineWidth = 1.5 * dpr;
+  for (let y = spacing; y < h; y += spacing) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  // 左边红线
+  ctx.strokeStyle = '#ffcdd2';
+  ctx.lineWidth = 3 * dpr;
+  ctx.beginPath();
+  ctx.moveTo(60 * dpr, 0);
+  ctx.lineTo(60 * dpr, h);
+  ctx.stroke();
+}
+
+function drawBgGrid(ctx, w, h) {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const spacing = 35 * dpr;
+  ctx.strokeStyle = '#e0e0e0';
+  ctx.lineWidth = 1 * dpr;
+  for (let x = spacing; x < w; x += spacing) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = spacing; y < h; y += spacing) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+}
+
+function drawBgSky(ctx, w, h) {
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#87ceeb');
+  grad.addColorStop(0.7, '#e0f7fa');
+  grad.addColorStop(1, '#c8e6c9');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  // 画几个云朵
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  drawCloud(ctx, w * 0.2, h * 0.2, w * 0.25);
+  drawCloud(ctx, w * 0.6, h * 0.15, w * 0.2);
+  drawCloud(ctx, w * 0.75, h * 0.35, w * 0.18);
+}
+
+function drawCloud(ctx, x, y, size) {
+  ctx.beginPath();
+  ctx.arc(x, y, size * 0.3, 0, Math.PI * 2);
+  ctx.arc(x + size * 0.25, y - size * 0.05, size * 0.25, 0, Math.PI * 2);
+  ctx.arc(x + size * 0.5, y, size * 0.22, 0, Math.PI * 2);
+  ctx.arc(x + size * 0.2, y + size * 0.08, size * 0.2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawBgRainbow(ctx, w, h) {
+  ctx.fillStyle = '#f8f9ff';
+  ctx.fillRect(0, 0, w, h);
+  const cx = w * 0.5;
+  const cy = h * 1.05;
+  const colors = ['#ff6b6b','#ff9f43','#feca57','#2ed573','#1e90ff','#5f27cd','#ff6eb4'];
+  for (let i = colors.length - 1; i >= 0; i--) {
+    const radius = Math.max(w, h) * (0.35 + i * 0.06);
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, Math.PI, 0);
+    ctx.lineWidth = Math.max(w, h) * 0.05;
+    ctx.strokeStyle = colors[i];
+    ctx.stroke();
+  }
+}
+
+function drawBgStars(ctx, w, h) {
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(0, 0, w, h);
+  // 随机星星
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const seed = 42; // 固定种子，让星星位置稳定
+  for (let i = 0; i < 120; i++) {
+    const px = ((seed * (i + 1) * 137 + i * 73) % 1000) / 1000;
+    const py = ((seed * (i + 1) * 251 + i * 47) % 1000) / 1000;
+    const x = px * w;
+    const y = py * h;
+    const r = 1 + (i % 3) * 1.5;
+    ctx.fillStyle = i % 7 === 0 ? '#ffd93d' : '#ffffff';
+    ctx.globalAlpha = 0.4 + (i % 6) * 0.1;
+    ctx.beginPath();
+    ctx.arc(x, y, r * dpr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ==================== 历史记录（撤销/重做） ====================
+
+function saveState() {
+  // 删除当前位置之后的历史
+  history = history.slice(0, historyIndex + 1);
+  // 保存当前状态
+  history.push(drawCanvas.toDataURL());
+  // 限制数量
+  if (history.length > MAX_HISTORY) {
+    history.shift();
+  } else {
+    historyIndex++;
+  }
+  if (!hasDrawn && history.length > 0) {
+    hasDrawn = true;
+    placeholder.style.opacity = '0';
+  }
+}
+
+function undo() {
+  if (historyIndex <= 0) {
+    if (historyIndex === 0) {
+      // 回到空白
+      historyIndex = -1;
+      drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      hasDrawn = false;
+      placeholder.style.opacity = '1';
+    }
+    return;
+  }
+  historyIndex--;
+  restoreState(history[historyIndex]);
+}
+
+function redo() {
+  if (historyIndex >= history.length - 1) return;
+  historyIndex++;
+  restoreState(history[historyIndex]);
+}
+
+function restoreState(dataUrl) {
+  const img = new Image();
+  img.onload = () => {
+    drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+    drawCtx.drawImage(img, 0, 0);
+    if (historyIndex < 0) {
+      hasDrawn = false;
+      placeholder.style.opacity = '1';
+    } else {
+      hasDrawn = true;
+      placeholder.style.opacity = '0';
+    }
+  };
+  img.src = dataUrl;
+}
+
+// ==================== 坐标计算 ====================
+
+function getPos(e) {
+  const rect = drawCanvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (drawCanvas.width / rect.width),
+    y: (clientY - rect.top) * (drawCanvas.height / rect.height)
+  };
+}
+
+// ==================== 绘画逻辑 ====================
+
+function startDraw(e) {
+  if (currentTool === 'sticker') {
+    placeSticker(e);
+    return;
+  }
+  if (currentTool === 'background') return;
+
+  e.preventDefault();
+  isDrawing = true;
+  const pos = getPos(e);
+
+  drawCtx.beginPath();
+  drawCtx.moveTo(pos.x, pos.y);
+  drawCtx.lineCap = 'round';
+  drawCtx.lineJoin = 'round';
+
+  if (currentTool === 'eraser') {
+    drawCtx.globalCompositeOperation = 'destination-out';
+    drawCtx.lineWidth = currentSize * 3;
+  } else {
+    drawCtx.globalCompositeOperation = 'source-over';
+    drawCtx.lineWidth = currentSize;
+    if (rainbowActive) {
+      drawCtx.strokeStyle = `hsl(${rainbowHue}, 100%, 55%)`;
+    } else {
+      drawCtx.strokeStyle = currentColor;
+    }
+  }
+
+  // 画一个点（防止单击没痕迹）
+  drawCtx.lineTo(pos.x + 0.1, pos.y + 0.1);
+  drawCtx.stroke();
+}
+
+function moveDraw(e) {
+  if (!isDrawing) return;
+  e.preventDefault();
+  const pos = getPos(e);
+
+  if (rainbowActive && currentTool === 'brush') {
+    rainbowHue = (rainbowHue + 2) % 360;
+    drawCtx.strokeStyle = `hsl(${rainbowHue}, 100%, 55%)`;
+  }
+
+  drawCtx.lineTo(pos.x, pos.y);
+  drawCtx.stroke();
+}
+
+function endDraw(e) {
+  if (!isDrawing) return;
+  isDrawing = false;
+  drawCtx.globalCompositeOperation = 'source-over';
+  drawCtx.closePath();
+  saveState();
+}
+
+// ==================== 贴纸 ====================
+
+function placeSticker(e) {
+  e.preventDefault();
+  const pos = getPos(e);
+  const stickerSize = currentSize * 8;
+  const fontSize = stickerSize;
+
+  drawCtx.font = `${fontSize}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+  drawCtx.textAlign = 'center';
+  drawCtx.textBaseline = 'middle';
+  drawCtx.fillText(currentSticker, pos.x, pos.y);
+
+  saveState();
+
+  // 小动画反馈
+  animateStamp(pos);
+}
+
+function animateStamp(pos) {
+  const rect = drawCanvas.getBoundingClientRect();
+  const sx = rect.left + pos.x / (drawCanvas.width / rect.width);
+  const sy = rect.top + pos.y / (drawCanvas.height / rect.height);
+
+  const spark = document.createElement('div');
+  spark.textContent = '✨';
+  spark.style.cssText = `
+    position: fixed;
+    left: ${sx}px;
+    top: ${sy}px;
+    font-size: 2em;
+    pointer-events: none;
+    z-index: 9998;
+    animation: spark-pop 0.7s ease-out forwards;
+  `;
+  document.body.appendChild(spark);
+  setTimeout(() => spark.remove(), 700);
+}
+
+// 动态注入 spark 动画
+const sparkStyle = document.createElement('style');
+sparkStyle.textContent = `
+  @keyframes spark-pop {
+    0%   { transform: translate(-50%,-50%) scale(0.3); opacity: 1; }
+    100% { transform: translate(-50%,-50%) scale(1.8); opacity: 0; }
+  }
+`;
+document.head.appendChild(sparkStyle);
+
+// ==================== 保存 ====================
+
+function saveDrawing() {
+  // 合成背景 + 绘画
+  const exportCanvas = document.createElement('canvas');
+  exportCanvas.width = drawCanvas.width;
+  exportCanvas.height = drawCanvas.height;
+  const exportCtx = exportCanvas.getContext('2d');
+
+  // 先画背景
+  exportCtx.drawImage(bgCanvas, 0, 0);
+  // 再画绘制内容
+  exportCtx.drawImage(drawCanvas, 0, 0);
+
+  // 下载
+  const link = document.createElement('a');
+  link.download = `我的画_${new Date().toLocaleDateString('zh-CN').replace(/\//g,'-')}.png`;
+  link.href = exportCanvas.toDataURL('image/png');
+  link.click();
+
+  // 撒花！
+  launchConfetti();
+}
+
+// ==================== 彩带特效 ====================
+
+function launchConfetti() {
+  const colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff6eb4','#ff9f43','#5f27cd','#00d2d3'];
+  const fragment = document.createDocumentFragment();
+
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.top = -(Math.random() * 40 + 10) + 'px';
+    piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDelay = Math.random() * 0.5 + 's';
+    piece.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+    piece.style.width = (8 + Math.random() * 14) + 'px';
+    piece.style.height = (8 + Math.random() * 14) + 'px';
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '3px';
+    fragment.appendChild(piece);
+  }
+
+  confettiContainer.innerHTML = '';
+  confettiContainer.appendChild(fragment);
+
+  setTimeout(() => {
+    confettiContainer.innerHTML = '';
+  }, 3000);
+}
+
+// ==================== UI 初始化 ====================
+
+// 颜色圆点
+function buildColorRow() {
+  COLORS.forEach((color, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'color-dot' + (i === 0 ? ' active' : '');
+    dot.style.backgroundColor = color;
+    if (color === '#ffffff') dot.style.border = '3px solid #ddd';
+    dot.addEventListener('click', () => {
+      document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+      dot.classList.add('active');
+      currentColor = color;
+      rainbowActive = false;
+    });
+    colorRow.appendChild(dot);
+  });
+
+  // 彩虹笔
+  const rainbowDot = document.createElement('div');
+  rainbowDot.className = 'color-dot rainbow-dot';
+  rainbowDot.title = '🌈 彩虹笔';
+  rainbowDot.addEventListener('click', () => {
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+    rainbowDot.classList.add('active');
+    rainbowActive = true;
+  });
+  colorRow.appendChild(rainbowDot);
+}
+
+// 贴纸面板
+function buildStickerPanel() {
+  STICKERS.forEach(s => {
+    const item = document.createElement('div');
+    item.className = 'sticker-item';
+    item.textContent = s;
+    if (s === '🌟') item.classList.add('selected');
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.sticker-item').forEach(i => i.classList.remove('selected'));
+      item.classList.add('selected');
+      currentSticker = s;
+      setTool('sticker');
+    });
+    stickerPanel.appendChild(item);
+  });
+}
+
+// 背景面板
+function buildBgPanel() {
+  BACKGROUNDS.forEach((bg, i) => {
+    const item = document.createElement('div');
+    item.className = 'bg-item' + (i === 0 ? ' selected' : '');
+    item.textContent = bg.name;
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.bg-item').forEach(b => b.classList.remove('selected'));
+      item.classList.add('selected');
+      currentBgIndex = i;
+      drawBackground();
+    });
+    bgPanel.appendChild(item);
+  });
+}
+
+// 工具按钮
+function setTool(tool) {
+  if (['undo','redo','clear'].includes(tool)) {
+    // 动作型按钮
+    if (tool === 'undo') undo();
+    if (tool === 'redo') redo();
+    if (tool === 'clear') clearCanvas();
+    return;
+  }
+
+  currentTool = tool;
+  document.querySelectorAll('.tool-btn').forEach(b => {
+    const t = b.dataset.tool;
+    if (['undo','redo','clear'].includes(t)) return;
+    b.classList.toggle('active', t === tool);
+  });
+
+  // 显示/隐藏 对应面板
+  stickerPanel.classList.toggle('show', tool === 'sticker');
+  bgPanel.classList.toggle('show', tool === 'background');
+
+  // 画布光标
+  if (tool === 'sticker') {
+    drawCanvas.style.cursor = 'pointer';
+  } else if (tool === 'background') {
+    drawCanvas.style.cursor = 'default';
+  } else {
+    drawCanvas.style.cursor = 'crosshair';
+  }
+}
+
+// 初始化工具按钮事件
+function bindToolButtons() {
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setTool(btn.dataset.tool);
+    });
+  });
+}
+
+function clearCanvas() {
+  drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+  saveState();
+  hasDrawn = false;
+  placeholder.style.opacity = '1';
+}
+
+// 粗细滑块
+sizeSlider.addEventListener('input', () => {
+  currentSize = parseInt(sizeSlider.value);
+  sizePreview.style.width = currentSize * 2 + 'px';
+  sizePreview.style.height = currentSize * 2 + 'px';
+  sizePreview.style.borderRadius = '50%';
+});
+// 初始化预览
+sizePreview.style.width = currentSize * 2 + 'px';
+sizePreview.style.height = currentSize * 2 + 'px';
+sizePreview.style.borderRadius = '50%';
+
+// ==================== 事件绑定 ====================
+
+// 鼠标
+drawCanvas.addEventListener('mousedown', startDraw);
+drawCanvas.addEventListener('mousemove', moveDraw);
+drawCanvas.addEventListener('mouseup', endDraw);
+drawCanvas.addEventListener('mouseleave', endDraw);
+
+// 触摸
+drawCanvas.addEventListener('touchstart', startDraw, { passive: false });
+drawCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+drawCanvas.addEventListener('touchend', endDraw);
+
+// 窗口缩放
+let resizeTimeout;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(resizeCanvas, 200);
+});
+
+// 键盘快捷键
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) redo();
+    else undo();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveDrawing();
+  }
+});
+
+// ==================== 启动 ====================
+
+function init() {
+  buildColorRow();
+  buildStickerPanel();
+  buildBgPanel();
+  bindToolButtons();
+  resizeCanvas();
+  // 初始保存一个空白状态
+  saveState();
+  // 初始画白背景
+  drawBackground();
+}
+
+init();
+</script>
+
+</body>
+</html>
